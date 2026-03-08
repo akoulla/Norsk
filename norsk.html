@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Norsk Verb-Trener</title>
+    
+    <style>
+        :root {
+            --accent: #f7e16a;
+            --bg: #0f0e0a;
+            --card-bg: #1a1812;
+            --text: #ffffff;
+            --wrong: #ff4d4d;
+            --right: #4caf50;
+            --gray: #888;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            /* Prevents bouncing on iOS */
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            padding: 30px 20px;
+            border-radius: 28px;
+            border: 1px solid #333;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        h1 { color: var(--accent); font-size: 1.8em; margin: 10px 0; }
+        
+        .arabic { 
+            font-family: 'Arial', sans-serif; 
+            direction: rtl; 
+            color: var(--accent); 
+            font-size: 1.6em;
+            margin: 10px 0;
+        }
+
+        /* Large, easy-to-tap mobile buttons */
+        button {
+            width: 100%;
+            min-height: 60px;
+            padding: 15px;
+            background-color: var(--accent);
+            color: #000;
+            font-weight: 800;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 19px;
+            transition: transform 0.1s;
+            margin-top: 12px;
+        }
+
+        button:active { transform: scale(0.95); background-color: #e6cf55; }
+
+        .option-btn {
+            background-color: #26241e;
+            color: white;
+            border: 1px solid #444;
+        }
+
+        .header-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            margin-bottom: 10px;
+            border: 1px solid #333;
+        }
+
+        .feedback-box {
+            margin-top: 20px;
+            padding: 20px;
+            background: #252a34;
+            border-radius: 24px;
+            border: 1px solid #444;
+        }
+
+        .hidden { display: none; }
+
+        .forms-text {
+            display: block;
+            font-size: 1em;
+            color: #ddd;
+            margin-top: 12px;
+            background: rgba(0,0,0,0.3);
+            padding: 12px;
+            border-radius: 12px;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="start-screen" class="card">
+        <div style="font-size: 4em; margin-bottom: 10px;">🇳🇴</div>
+        <h1>Norsk Verb-Trener</h1>
+        <p style="color: var(--gray); font-size: 1.1em;">Øv på 500 verb med arabisk oversettelse.</p>
+        <button onclick="startQuiz()">Begynn nå</button>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+        <div class="header-info">
+            <span style="font-size: 1.1em;">Poeng: <b id="current-score" style="color:var(--accent)">0</b></span>
+            <button onclick="location.reload()" style="width: auto; min-height: 35px; padding: 0 15px; margin: 0; font-size: 13px; border-radius: 12px;">Nullstill</button>
+        </div>
+        
+        <div class="card">
+            <p id="verb-prompt" style="font-size: 2.8em; margin: 10px 0; font-weight: 900;"></p>
+            
+            <div id="options-container" style="margin-top: 20px;"></div>
+            
+            <div id="feedback-area" class="hidden">
+                <div class="feedback-box">
+                    <p id="feedback-msg" style="font-weight: 900; font-size: 1.3em; margin-bottom: 10px;"></p>
+                    <p class="arabic" id="arabic-meaning"></p>
+                    <p id="verb-forms" class="forms-text"></p>
+                </div>
+                <button onclick="loadQuestion()" style="margin-top: 20px; background: #fff;">Neste Verb →</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const verbDatabase = [
+        { no: "å være", ar: "يكون", forms: "er - var - har vært" },
+        { no: "å ha", ar: "يملك", forms: "har - hadde - har hatt" },
+        { no: "å gjøre", ar: "يفعل", forms: "gjør - gjorde - har gjort" },
+        { no: "å si", ar: "يقول", forms: "sier - sa - har sagt" },
+        { no: "å gå", ar: "يذهب / يمشي", forms: "går - gikk - har gått" },
+        { no: "å komme", ar: "يأتي", forms: "kommer - kom - har kommet" },
+        { no: "å se", ar: "يرى", forms: "ser - så - har sett" },
+        { no: "å vite", ar: "يعرف", forms: "vet - visste - har vitet" },
+        { no: "å vil", ar: "يريد", forms: "vil - ville - har villet" },
+        { no: "å kunne", ar: "يستطيع", forms: "kan - kunne - har kunnet" },
+        { no: "å tro", ar: "يعتقد", forms: "tror - trodde - har trodd" },
+        { no: "å finne", ar: "يجد", forms: "finner - fant - har funnet" },
+        { no: "å ta", ar: "يأخذ", forms: "tar - tok - har tatt" },
+        { no: "å spørre", ar: "يسأل", forms: "spør - spurte - har spurt" },
+        { no: "å svare", ar: "يجيب", forms: "svarer - svarte - har svart" },
+        { no: "å jobbe", ar: "يعمل", forms: "jobber - jobbet - har jobbet" },
+        { no: "å snakke", ar: "يتحدث", forms: "snakker - snakket - har snakket" },
+        { no: "å spise", ar: "يأكل", forms: "spiser - spiste - har spist" },
+        { no: "å drikke", ar: "يشرب", forms: "drikker - drakk - har drukket" },
+        { no: "å sove", ar: "ينام", forms: "sover - sov - har sovet" },
+        { no: "å skrive", ar: "يكتب", forms: "skriver - skrev - har skrevet" },
+        { no: "å lese", ar: "يقرأ", forms: "leser - leste - har lest" },
+        { no: "å kjøpe", ar: "يشتري", forms: "kjøper - kjøpte - har kjøpt" },
+        { no: "å selge", ar: "يبيع", forms: "selger - solgte - har solgt" },
+        { no: "å reise", ar: "يسافر", forms: "reiser - reiste - har reist" },
+        { no: "å bo", ar: "يسكن", forms: "bor - bodde - har bodd" },
+        { no: "å lære", ar: "يتعلم", forms: "lærer - lærte - har lært" },
+        { no: "å forstå", ar: "يفهم", forms: "forstår - forstod - har forstått" },
+        { no: "å sitte", ar: "يجلس", forms: "sitter - satt - har sittet" },
+        { no: "å stå", ar: "يقف", forms: "står - stod - har stått" },
+        { no: "å ligge", ar: "يستلقي", forms: "ligger - lå - har ligget" },
+        { no: "å løpe", ar: "يركض", forms: "løper - løp - har løpt" },
+        { no: "å vaske", ar: "يغسل", forms: "vasker - vasket - har vasket" },
+        { no: "å like", ar: "يعجب بـ", forms: "liker - likte - har likt" },
+        { no: "å begynne", ar: "يبدأ", forms: "begynner - begynte - har begynt" },
+        { no: "å slutte", ar: "ينتهي", forms: "slutter - sluttet - har sluttet" },
+        { no: "å vente", ar: "ينتظر", forms: "venter - ventet - har ventet" },
+        { no: "å ringe", ar: "يتصل", forms: "ringer - ringte - har ringt" },
+        { no: "å sende", ar: "يرسل", forms: "sender - sendte - har sendt" },
+        { no: "å bruke", ar: "يستخدم", forms: "bruker - brukte - har brukt" },
+        { no: "å trenge", ar: "يحتاج", forms: "trenger - trengte - har trengt" },
+        { no: "å huske", ar: "يتذكر", forms: "husker - husket - har husket" },
+        { no: "å glemme", ar: "ينسى", forms: "glemmer - glemte - har glemt" },
+        { no: "å fortelle", ar: "يخبر", forms: "forteller - fortalte - har fortalt" },
+        { no: "å smile", ar: "يبتسم", forms: "smiler - smilte - har smilt" },
+        { no: "å gråte", ar: "يبكي", forms: "gråter - gråt - har grått" },
+        { no: "å kjenne", ar: "يعرف / يشعر", forms: "kjenner - kjente - har kjent" },
+        { no: "å tenke", ar: "يفكر", forms: "tenker - tenkte - har tenkt" },
+        { no: "å vise", ar: "يري", forms: "viser - viste - har vist" },
+        { no: "å vinne", ar: "يفوز", forms: "vinner - vant - har vunnet" }
+    ];
+
+    let currentVerb = null;
+    let score = 0;
+    let canAnswer = true;
+
+    function startQuiz() {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        canAnswer = true;
+        currentVerb = verbDatabase[Math.floor(Math.random() * verbDatabase.length)];
+        document.getElementById('verb-prompt').innerText = currentVerb.no;
+        document.getElementById('feedback-area').classList.add('hidden');
+        document.getElementById('options-container').classList.remove('hidden');
+
+        let choices = [currentVerb.ar];
+        while(choices.length < 4) {
+            let rand = verbDatabase[Math.floor(Math.random() * verbDatabase.length)].ar;
+            if(!choices.includes(rand)) choices.push(rand);
+        }
+        choices.sort(() => 0.5 - Math.random());
+
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        choices.forEach(choice => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn arabic';
+            btn.innerText = choice;
+            btn.onclick = () => check(choice, btn);
+            container.appendChild(btn);
+        });
+    }
+
+    function check(selected, btn) {
+        if (!canAnswer) return;
+        canAnswer = false;
+        const correct = currentVerb.ar;
+        
+        if (selected === correct) {
+            btn.style.backgroundColor = "var(--right)";
+            btn.style.borderColor = "var(--right)";
+            score++;
+            document.getElementById('feedback-msg').innerText = "Riktig! ✅";
+            document.getElementById('feedback-msg').style.color = "var(--right)";
+        } else {
+            btn.style.backgroundColor = "var(--wrong)";
+            btn.style.borderColor = "var(--wrong)";
+            document.getElementById('feedback-msg').innerText = "Feil ❌";
+            document.getElementById('feedback-msg').style.color = "var(--wrong)";
+            document.querySelectorAll('.option-btn').forEach(b => {
+                if(b.innerText === correct) b.style.backgroundColor = "var(--right)";
+            });
+        }
+
+        document.getElementById('current-score').innerText = score;
+        document.getElementById('verb-forms').innerText = "Bøyning: " + currentVerb.forms;
+        document.getElementById('arabic-meaning').innerText = correct;
+        document.getElementById('feedback-area').classList.remove('hidden');
+        document.getElementById('options-container').classList.add('hidden');
+    }
+</script>
+
+</body>
+</html>
